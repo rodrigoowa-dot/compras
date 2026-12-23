@@ -2,17 +2,17 @@
 <html lang="pt-BR">
 <head>
 <meta charset="utf-8">
-<title>Compras do Mês</title>
+<title>Cestou</title>
 <meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
 <meta name="description" content="Nossa lista de compras do mês. Toque para abrir.">
-<meta property="og:title" content="Compras do Mês">
+<meta property="og:title" content="Cestou">
 <meta property="og:description" content="Nossa lista de compras. Toque para abrir.">
 <meta property="og:image" content="/icone-512.png">
 <meta name="robots" content="noindex">
 <meta name="referrer" content="no-referrer">
 <meta name="theme-color" content="#ffd400">
 <meta name="apple-mobile-web-app-capable" content="yes">
-<meta name="apple-mobile-web-app-title" content="Compras">
+<meta name="apple-mobile-web-app-title" content="Cestou">
 <link rel="manifest" href="/app.webmanifest">
 <link rel="icon" href="/icone-192.png">
 <link rel="apple-touch-icon" href="/icone-180.png">
@@ -34,7 +34,7 @@ label{display:block;font-weight:600;font-size:14px;margin:12px 0 4px}
 header{background:var(--am);color:var(--tx);padding:calc(14px + env(safe-area-inset-top)) 0 18px}
 header :focus-visible{outline-color:#1c1a17}
 .topo{display:flex;justify-content:space-between;align-items:center;gap:8px}
-.topo b{font-size:15px}
+.topo b{font-size:17px;font-weight:800}
 .topo div{display:flex;gap:8px}
 .topo button{min-height:44px;border:0;border-radius:10px;background:#1c1a17;color:#fff;font-weight:700;padding:8px 14px}
 .topo #menu{background:none;color:#1c1a17;border:2px solid #1c1a17}
@@ -87,7 +87,7 @@ details li{display:flex;justify-content:space-between;gap:12px;padding:5px 0;fon
 #aviso span{flex:1}
 #aviso button{border:0;background:none;color:light-dark(#ffd400,#b01313);font-weight:800;min-height:44px;padding:0 6px}
 #inicio{min-height:100dvh;background:var(--am);color:var(--tx);display:grid;align-content:center;padding-block:32px}
-#inicio img{width:132px;margin-inline-start:-14px;display:block}
+#inicio img{width:104px;border-radius:24px;display:block}
 #inicio p{font-size:18px;max-width:34ch}
 #inicio .b{width:100%}
 #inicio input{background:#fff;color:#1c1a17;border-color:#1c1a17}
@@ -117,8 +117,8 @@ details li{display:flex;justify-content:space-between;gap:12px;padding:5px 0;fon
   </div>
   <div id="entra">
   <img src="/icone-192.png" alt="">
-  <h1 id="ini-t">Compras do mês</h1>
-  <p id="ini-p">Uma lista só para a casa toda, com aviso no celular quando alguém adiciona ou compra.</p>
+  <h1 id="ini-t">Cestou</h1>
+  <p id="ini-p">A lista de compras da casa toda, com aviso no celular quando alguém adiciona ou compra.</p>
   <form id="ini-f">
     <label for="ini-nome">Seu nome</label>
     <input id="ini-nome" maxlength="30" autocomplete="given-name" required>

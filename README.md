@@ -1,4 +1,4 @@
-# Compras do Mês
+# Cestou
 
 Lista de compras compartilhada por link, com notificações no celular quando alguém
 adiciona ou compra um item.

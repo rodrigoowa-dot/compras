@@ -1,5 +1,5 @@
 {
-  // Compras do Mês: app + servidor da lista e das notificações.
+  // Cestou: app + servidor da lista e das notificações.
   "name": "compras",
   "main": "src/worker.js",
   "compatibility_date": "2026-12-01",
