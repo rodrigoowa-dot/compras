@@ -1,4 +1,4 @@
-const C = 'compras-5', BASE = ['/', '/app.js', '/regras.js', '/icone-192.png'];
+const C = 'compras-6', BASE = ['/', '/app.js', '/regras.js', '/icone-192.png'];
 self.addEventListener('install', e => { self.skipWaiting(); e.waitUntil(caches.open(C).then(c => c.addAll(BASE))); });
 self.addEventListener('activate', e => e.waitUntil((async () => {
   for (const k of await caches.keys()) if (k !== C) await caches.delete(k);
