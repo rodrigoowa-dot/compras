@@ -120,7 +120,7 @@ function linha(i) {
   c.onclick = () => {
     if (i.ok) return faz({ op: 'voltar', id: i.id });
     faz({ op: 'comprar', id: i.id });
-    diz(`${i.nome}: comprado`, 'Pôr o preço', () => abre(i.id, true));
+    diz(`${i.nome}: comprado`, 'Colocar o preço', () => abre(i.id, true));
   };
   const t = el('button', { className: 'it', onclick: () => abre(i.id) },
     el('span', {}, el('u', { textContent: i.nome }), el('small', { textContent: i.ok ? `${i.comprou} comprou` : `${i.por} pediu` })),
@@ -220,7 +220,7 @@ function historico() {
   janela('Meses anteriores', st.hist.length ? st.hist.map(h => {
     const g = soma(h.itens), d = el('details', {}, el('summary', { textContent: `${nomeMes(h.mes, 1)}: ${h.itens.length} ${h.itens.length === 1 ? 'item' : 'itens'}${g ? ', ' + rs(g) : ''}` }),
       el('ul', {}, ...h.itens.map(i => el('li', {}, el('span', { textContent: i.nome + (i.qtd ? ` (${i.qtd})` : '') }), el('span', { textContent: i.preco ? rs(i.preco) : '' })))),
-      el('button', { className: 'b s', style: 'margin:10px 0 16px', textContent: 'Pôr estes itens na lista', onclick: () => { $('d-txt').close(); repete(h); } }));
+      el('button', { className: 'b s', style: 'margin:10px 0 16px', textContent: 'Colocar estes itens na lista', onclick: () => { $('d-txt').close(); repete(h); } }));
     return d;
   }) : [par('Quando você fechar o mês, a lista comprada e o total ficam guardados aqui.')], ['Voltar', null, 1]);
 }
