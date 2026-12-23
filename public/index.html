@@ -1,0 +1,138 @@
+<!DOCTYPE html>
+<html lang="pt-BR">
+<head>
+<meta charset="utf-8">
+<title>Compras do Mês</title>
+<meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
+<meta name="description" content="Nossa lista de compras do mês. Toque para abrir.">
+<meta property="og:title" content="Compras do Mês">
+<meta property="og:description" content="Nossa lista de compras. Toque para abrir.">
+<meta property="og:image" content="/icone-512.png">
+<meta name="robots" content="noindex">
+<meta name="referrer" content="no-referrer">
+<meta name="theme-color" content="#ffd400">
+<meta name="apple-mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-title" content="Compras">
+<link rel="manifest" href="/app.webmanifest">
+<link rel="icon" href="/icone-192.png">
+<link rel="apple-touch-icon" href="/icone-180.png">
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Archivo:wdth,wght@75..100,400..900&display=swap" media="print" onload="this.media='all'">
+<style>
+:root{color-scheme:light dark;--am:#ffd400;--ve:#c91a1a;--tx:#1c1a17;--bg:light-dark(#fff,#191712);--ink:light-dark(#1c1a17,#f6f1e3);--mu:light-dark(#625d52,#b5ad9a);--li:light-dark(#e6e1d3,#3a362b);--ca:light-dark(#fff8d6,#28241a);--er:light-dark(#b01313,#ff8b80)}
+*{box-sizing:border-box;min-width:0}
+[hidden]{display:none!important}
+body{margin:0;background:var(--bg);color:var(--ink);font:16px/1.45 Archivo,"Helvetica Neue",Arial,sans-serif;overflow-x:clip;-webkit-tap-highlight-color:transparent}
+button,input,select{font:inherit;color:inherit}
+button{cursor:pointer;touch-action:manipulation}
+:focus-visible{outline:3px solid light-dark(#1c1a17,#ffd400);outline-offset:2px}
+.w{max-width:680px;margin:auto;padding-inline:max(16px,env(safe-area-inset-left))}
+.b{min-height:48px;border:0;border-radius:10px;padding:10px 18px;font-weight:700;background:var(--ve);color:#fff}
+.b.s{background:var(--ca);color:var(--ink);border:1px solid var(--li)}
+.b.t{background:none;color:var(--er);padding-inline:6px}
+input,select{width:100%;min-height:48px;border:1.5px solid var(--li);border-radius:10px;background:var(--bg);padding:10px 12px;font-size:16px}
+label{display:block;font-weight:600;font-size:14px;margin:12px 0 4px}
+header{background:var(--am);color:var(--tx);padding:calc(14px + env(safe-area-inset-top)) 0 18px}
+header :focus-visible{outline-color:#1c1a17}
+.topo{display:flex;justify-content:space-between;align-items:center;gap:8px}
+.topo b{font-size:15px}
+.topo div{display:flex;gap:8px}
+.topo button{min-height:44px;border:0;border-radius:10px;background:#1c1a17;color:#fff;font-weight:700;padding:8px 14px}
+.topo #menu{background:none;color:#1c1a17;border:2px solid #1c1a17}
+h1{font-size:clamp(38px,12vw,56px);line-height:.95;font-weight:900;font-stretch:75%;letter-spacing:-.01em;margin:14px 0 16px}
+.placar{display:flex;align-items:end;justify-content:space-between;gap:16px}
+.placar p{margin:0 0 6px;font-weight:600}
+.placar>div:first-child{flex:1}
+.barra{height:12px;border-radius:6px;background:#e0b400;overflow:hidden}
+.barra i{display:block;height:100%;width:0;background:var(--ve);transition:width .3s}
+.etq{background:var(--ve);color:#fff;border-radius:8px;padding:7px 12px;font-size:13px;line-height:1.1;text-align:right;transform:rotate(-2deg);flex:none}
+.etq b{display:block;font-size:25px;font-weight:900;font-stretch:75%;font-variant-numeric:tabular-nums}
+#novo{position:sticky;top:0;z-index:2;background:var(--bg);border-bottom:1px solid var(--li);padding:calc(10px + env(safe-area-inset-top)) 0 10px;margin-top:calc(-1*env(safe-area-inset-top))}
+#novo form{display:flex;gap:8px}
+#novo small{display:block;color:var(--mu);font-size:13px;margin-top:5px}
+.faixa{background:var(--ca);border-radius:12px;padding:14px 16px;margin-top:14px;display:flex;gap:12px;align-items:center;flex-wrap:wrap}
+.faixa p{margin:0;flex:1 1 190px;font-size:15px}
+h2{font-size:20px;font-weight:800;font-stretch:85%;margin:24px 0 2px;display:flex;justify-content:space-between;align-items:baseline}
+h2 span{font-size:14px;font-weight:500;font-stretch:100%;color:var(--mu)}
+ul{list-style:none;margin:0;padding:0}
+#lista li{display:flex;align-items:center;border-bottom:1px solid var(--li)}
+.ck{flex:none;width:52px;height:56px;border:0;background:none;padding:0;display:grid;place-items:center start}
+.ck i{width:30px;height:30px;border:2.5px solid var(--mu);border-radius:8px;display:grid;place-items:center}
+.ck svg{display:none}
+.ok .ck i{background:var(--ve);border-color:var(--ve)}
+.ok .ck svg{display:block}
+.it{flex:1;min-height:56px;border:0;background:none;text-align:start;padding:8px 0;display:flex;align-items:center;gap:10px}
+.it>span{flex:1;overflow-wrap:anywhere;font-size:17px;font-weight:600;line-height:1.25}
+.it small{display:block;font-size:13px;font-weight:400;color:var(--mu);margin-top:2px}
+.it em{font-style:normal;font-weight:700;flex:none;max-width:40%;overflow-wrap:anywhere}
+.ok .it>span{font-weight:400}
+.ok .it u{text-decoration:line-through;color:var(--mu)}
+.it u{text-decoration:none}
+.vazio{padding:32px 0;text-align:center}
+.vazio b{font-size:22px;font-weight:800}
+.vazio p{color:var(--mu);margin:6px auto 16px;max-width:36ch}
+main{padding-bottom:110px}
+dialog{border:0;border-radius:18px 18px 0 0;width:100%;max-width:560px;margin:auto auto 0;background:var(--bg);color:var(--ink);padding:20px 18px calc(20px + env(safe-area-inset-bottom));max-height:88dvh;overflow:auto}
+dialog::backdrop{background:#000a}
+dialog h2{margin:0 0 10px;font-size:24px}
+.par{display:grid;grid-template-columns:1fr 1fr;gap:12px}
+.acoes{display:flex;gap:10px;margin-top:18px;flex-wrap:wrap}
+.acoes .b{flex:1 1 130px}
+.op{display:block;width:100%;text-align:start;border:0;border-bottom:1px solid var(--li);background:none;padding:14px 0;font-weight:700;min-height:52px}
+.op small{display:block;font-weight:400;color:var(--mu);font-size:14px}
+ol{padding-inline-start:22px;margin:8px 0}ol li{margin:7px 0}
+details{border-bottom:1px solid var(--li)}summary{padding:14px 0;font-weight:700;cursor:pointer}
+details li{display:flex;justify-content:space-between;gap:12px;padding:5px 0;font-size:15px}
+#aviso{position:fixed;z-index:9;left:16px;right:16px;bottom:calc(16px + env(safe-area-inset-bottom));max-width:560px;margin:auto;background:light-dark(#1c1a17,#f6f1e3);color:light-dark(#fff,#1c1a17);border-radius:12px;padding:12px 16px;display:flex;align-items:center;gap:12px}
+#aviso span{flex:1}
+#aviso button{border:0;background:none;color:light-dark(#ffd400,#b01313);font-weight:800;min-height:44px;padding:0 6px}
+#inicio{min-height:100dvh;background:var(--am);color:var(--tx);display:grid;align-content:center;padding-block:32px}
+#inicio img{width:132px;margin-inline-start:-14px;display:block}
+#inicio p{font-size:18px;max-width:34ch}
+#inicio .b{width:100%}
+#inicio input{background:#fff;color:#1c1a17;border-color:#1c1a17}
+@media(min-width:620px){dialog{margin:auto;border-radius:18px}}
+@media(prefers-reduced-motion:reduce){*{transition:none!important}}
+</style>
+</head>
+<body>
+<section id="inicio" hidden><div class="w">
+  <img src="/icone-192.png" alt="">
+  <h1 id="ini-t">Compras do mês</h1>
+  <p id="ini-p">Uma lista só para a casa toda, com aviso no celular quando alguém adiciona ou compra.</p>
+  <form id="ini-f">
+    <label for="ini-nome">Seu nome</label>
+    <input id="ini-nome" maxlength="30" autocomplete="given-name" required>
+    <p style="font-size:14px;margin:8px 0 16px">Aparece nos avisos, como em “Ana comprou arroz”.</p>
+    <button class="b" id="ini-b">Entrar na lista</button>
+  </form>
+</div></section>
+
+<div id="app" hidden>
+<header><div class="w">
+  <div class="topo"><b id="rede"></b><div><button id="convidar">Enviar link</button><button id="menu">Mais</button></div></div>
+  <h1 id="mes"></h1>
+  <div class="placar"><div><p id="conta"></p><div class="barra"><i id="prog"></i></div></div><div class="etq" id="etq" hidden>Já gastamos<b id="total"></b></div></div>
+</div></header>
+<section id="novo"><div class="w">
+  <form id="f"><input id="n" placeholder="O que está faltando?" aria-label="Novo item" autocomplete="off" enterkeyhint="done" maxlength="2000"><button class="b">Pôr</button></form>
+  <small>Pode pôr vários de uma vez: arroz 5kg, feijão 2, detergente</small>
+</div></section>
+<main class="w">
+  <div class="faixa" id="ligar" hidden><p id="ligar-t"></p><button class="b" id="ligar-b">Ligar avisos</button></div>
+  <div id="lista"></div>
+</main>
+</div>
+
+<dialog id="d-item"><form id="fi"><h2>Editar item</h2>
+  <label for="i-nome">Item</label><input id="i-nome" maxlength="80" required>
+  <div class="par"><div><label for="i-qtd">Quantidade</label><input id="i-qtd" maxlength="20" placeholder="2 kg"></div><div id="i-pb"><label for="i-preco">Quanto custou (R$)</label><input id="i-preco" inputmode="decimal" placeholder="0,00"></div></div>
+  <label for="i-cat">Setor</label><select id="i-cat"></select>
+  <div class="acoes"><button type="button" class="b t" id="i-apagar">Apagar</button><button type="button" class="b s" data-x>Cancelar</button><button class="b">Salvar</button></div>
+</form></dialog>
+<dialog id="d-menu"><h2>Mais opções</h2><div id="m-ops"></div><div class="acoes"><button class="b s" data-x>Voltar</button></div></dialog>
+<dialog id="d-txt"><h2 id="t-t"></h2><div id="t-c"></div><div class="acoes" id="t-a"></div></dialog>
+<div id="aviso" role="status" hidden><span></span><button hidden></button></div>
+<noscript>Este app precisa de JavaScript.</noscript>
+<script type="module" src="/app.js"></script>
+</body>
+</html>

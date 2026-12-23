@@ -1,1 +1,15 @@
-# compras
+# Compras do Mês
+
+Lista de compras compartilhada por link, com notificações no celular quando alguém
+adiciona ou compra um item.
+
+- `public/` — o app (tela, ícones, service worker)
+- `public/regras.js` — regras da lista, usadas pelo app e pelo servidor
+- `src/worker.js` — servidor: guarda cada lista e avisa os celulares
+- `src/push.js` — envio das notificações (Web Push)
+
+Não precisa de chave nem de configuração: as chaves das notificações são criadas
+sozinhas em cada lista. Quem tem o link da lista pode ver e editar.
+
+Cloudflare: Import a repository, nome `compras`, Build command vazio,
+Deploy command `npx wrangler deploy`.

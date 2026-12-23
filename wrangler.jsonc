@@ -1,0 +1,13 @@
+{
+  // Compras do Mês: app + servidor da lista e das notificações.
+  "name": "compras",
+  "main": "src/worker.js",
+  "compatibility_date": "2026-12-01",
+  "assets": {
+    "directory": "./public",
+    "binding": "ASSETS",
+    "run_worker_first": ["/api/*", "/l/*"]
+  },
+  "durable_objects": { "bindings": [{ "name": "LISTA", "class_name": "Lista" }] },
+  "migrations": [{ "tag": "v1", "new_sqlite_classes": ["Lista"] }]
+}
