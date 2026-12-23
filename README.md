@@ -9,7 +9,8 @@ adiciona ou compra um item.
 - `src/push.js` — envio das notificações (Web Push)
 
 Não precisa de chave nem de configuração: as chaves das notificações são criadas
-sozinhas em cada lista. Quem tem o link da lista pode ver e editar.
+sozinhas em cada lista. Quem tem o link entra, com ou sem conta, a não ser que o dono
+tranque a lista: aí só entram contas convidadas (`src/conta.js`).
 
 Cloudflare: Import a repository, nome `compras`, Build command vazio,
 Deploy command `npx wrangler deploy`.

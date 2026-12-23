@@ -13,7 +13,11 @@ const semAcento = s => s.normalize('NFD').replace(/[\u0300-\u036f]/g, '').toLowe
 
 const cod = location.pathname.match(/^\/l\/([a-z0-9]{26})$/)?.[1];
 let dev = le('dev'); if (!dev) poe('dev', dev = novoId());
-let quem = le('nome', '');
+let conta = le('conta');                       // { token, nome, email }
+let quem = conta?.nome || le('nome', '');
+let acesso = null, barrado = false, comecou = false;
+const conv = new URLSearchParams(location.search).get('c');
+if (cod && conv) poe('conv:' + cod, conv);
 let base = cod ? le('est:' + cod) : null;      // última versão que veio do servidor
 let fila = cod ? le('fila:' + cod, []) : [];   // o que ainda não chegou lá
 let st = novoEstado(mesAgora()), chave = null, ligado = false, enviando = false, edit = null, abertos = le('abertos', true);
@@ -59,16 +63,18 @@ function faz(...ops) {
   fila.push(...ops.map(o => ({ ...o, em: t }))); poe('fila:' + cod, fila);
   refaz(); envia();
 }
-const pede = async (a, corpo) => {
+const pede = (a, corpo) => chama(`/api/${cod}/${a}`, corpo && { dev, quem, ...corpo });
+const chama = async (url, corpo) => {
   const c = new AbortController(), t = setTimeout(() => c.abort(), 15000);
   try {
-    const r = await fetch(`/api/${cod}/${a}`, corpo ? { method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify({ dev, quem, ...corpo }), signal: c.signal } : { signal: c.signal });
+    const h = conta ? { Authorization: 'Bearer ' + conta.token } : {};
+    const r = await fetch(url, corpo ? { method: 'POST', headers: { ...h, 'Content-Type': 'application/json' }, body: JSON.stringify(corpo), signal: c.signal } : { headers: h, signal: c.signal });
     const j = await r.json(); if (!r.ok) throw Object.assign(new Error(j.erro), { status: r.status });
     return j;
   } finally { clearTimeout(t); }
 };
 async function envia() {
-  if (enviando || !fila.length) return;
+  if (enviando || barrado || !fila.length) return;
   enviando = true;
   try {
     while (fila.length) {
@@ -76,23 +82,23 @@ async function envia() {
       fila = fila.slice(lote.length); poe('fila:' + cod, fila);
       chegou(r.estado); refaz();
     }
-  } catch { setTimeout(envia, 6000); }
+  } catch (e) { if (!barra(e)) setTimeout(envia, 6000); }
   enviando = false; rede();
 }
 let ws, bate, visto = 0;
 function conecta() {
-  if (ws && ws.readyState < 2) return;
+  if (barrado || ws && ws.readyState < 2) return;
   clearInterval(bate);
-  const w = ws = new WebSocket(`${location.protocol === 'http:' ? 'ws' : 'wss'}://${location.host}/api/${cod}/ws`);
+  const w = ws = new WebSocket(`${location.protocol === 'http:' ? 'ws' : 'wss'}://${location.host}/api/${cod}/ws`, conta ? ['compras', conta.token] : []);
   w.onopen = () => { ligado = true; visto = Date.now(); rede(); envia(); bate = setInterval(() => { if (Date.now() - visto > 60000) w.close(); else w.send('oi'); }, 25000); };
   w.onmessage = m => {
     visto = Date.now(); if (m.data === 'oi') return;
     const d = JSON.parse(m.data); chegou(d.estado);
-    if (d.dev && d.dev !== dev) conta(d);
+    if (d.dev && d.dev !== dev) noticia(d);
   };
-  w.onclose = () => { if (ws !== w) return; ligado = false; clearInterval(bate); rede(); setTimeout(() => { if (!document.hidden) conecta(); }, 3000); };
+  w.onclose = () => { if (ws !== w) return; ligado = false; clearInterval(bate); rede(); setTimeout(() => { if (!document.hidden) atualiza().then(conecta); }, 3000); };
 }
-function conta({ quem, evs }) {
+function noticia({ quem, evs }) {
   for (const [tipo, fez] of [['add', 'adicionou'], ['comprar', 'comprou'], ['fechar', 'fechou o mês']]) {
     const l = evs.filter(e => e.tipo === tipo); if (!l.length) continue;
     diz(tipo === 'fechar' ? `${quem} ${fez}` : `${quem} ${fez} ${l.length > 2 ? l.length + ' itens' : l.map(e => e.nome).join(' e ')}`);
@@ -219,7 +225,7 @@ function historico() {
   }) : [par('Quando você fechar o mês, a lista comprada e o total ficam guardados aqui.')], ['Voltar', null, 1]);
 }
 $('convidar').onclick = async () => {
-  const url = `${location.origin}/l/${cod}`;
+  const url = `${location.origin}/l/${cod}${acesso?.trancada && acesso.convite ? '?c=' + acesso.convite : ''}`;
   if (navigator.share) { try { await navigator.share({ title: 'Compras do Mês', text: 'Nossa lista de compras do mês:', url }); return; } catch (e) { if (e.name === 'AbortError') return; } }
   try { await navigator.clipboard.writeText(url); diz('Link copiado. É só colar no WhatsApp.'); }
   catch { janela('Link da lista', [el('input', { value: url, readOnly: true, onfocus() { this.select(); } })], ['Voltar', null, 1]); }
@@ -231,9 +237,15 @@ $('menu').onclick = () => {
     o('Vídeo: instalar e ligar avisos', 'Passo a passo para iPhone e Android.', verGuia),
     o('Meses anteriores', 'O que foi comprado e quanto custou.', historico),
     o('Fechar o mês', 'Guarda os comprados e começa a lista nova.', fecha),
+    conta ? o('Minha conta', conta.email, minhaConta) : o('Entrar ou criar conta', 'Para a lista voltar se trocar de celular.', () => abreConta('criar')),
+    o('Pessoas da lista', acesso?.trancada ? 'Trancada: só contas convidadas.' : 'Aberta para quem tem o link.', pessoas),
     o('Mudar meu nome', `Agora: ${quem}`, () => {
       const i = el('input', { value: quem, maxLength: 30 }); i.setAttribute('aria-label', 'Seu nome');
-      janela('Seu nome', [i], ['Voltar', null, 1], ['Salvar', () => { if (i.value.trim()) { poe('nome', quem = i.value.trim()); if (inscrito) inscreve().catch(() => { }); } }]);
+      janela('Seu nome', [i], ['Voltar', null, 1], ['Salvar', async () => {
+        const n = i.value.trim(); if (!n) return;
+        if (conta) try { conta.nome = (await chama('/api/conta/nome', { nome: n })).nome; poe('conta', conta); } catch { return diz('Sem conexão. Tente de novo.'); }
+        poe('nome', quem = n); if (inscrito) inscreve().catch(() => { });
+      }]);
     }));
   $('d-menu').showModal();
 };
@@ -275,6 +287,109 @@ async function testa() {
 }
 $('ligar-b').onclick = avisos;
 
+/* ---------- contas ---------- */
+const ERROS = { existe: 'Este e-mail já tem conta. Toque em Voltar e use “Já tenho conta”.', curta: 'A senha precisa de pelo menos 8 letras ou números.', dados: 'Confira o nome e o e-mail.', senha: 'E-mail ou senha não conferem.', codigo: 'E-mail ou código não conferem.', muitas: 'Muitas tentativas. Espere 10 minutos.' };
+const erro = e => ERROS[e.message] || 'Sem conexão. Tente de novo.';
+let modo;
+function abreConta(m) {
+  modo = m; $('c-e').textContent = '';
+  $('c-t').textContent = { entrar: 'Entrar na conta', criar: 'Criar conta', recuperar: 'Criar senha nova' }[m];
+  $('c-b').textContent = { entrar: 'Entrar', criar: 'Criar conta', recuperar: 'Salvar senha' }[m];
+  $('c-sl').textContent = { entrar: 'Senha', criar: 'Crie uma senha (8 ou mais)', recuperar: 'Senha nova (8 ou mais)' }[m];
+  $('c-n').hidden = m !== 'criar'; $('c-r').hidden = m !== 'recuperar'; $('c-esq').hidden = m !== 'entrar';
+  $('c-senha').autocomplete = m === 'entrar' ? 'current-password' : 'new-password'; $('c-senha').value = '';
+  if (m === 'criar' && !$('c-nome').value) $('c-nome').value = quem || $('ini-nome').value;
+  if (!$('d-conta').open) $('d-conta').showModal();
+}
+$('c-entrar').onclick = () => abreConta('entrar'); $('c-criar').onclick = () => abreConta('criar'); $('c-esq').onclick = () => abreConta('recuperar');
+$('fc').onsubmit = async e => {
+  e.preventDefault(); $('c-e').textContent = ''; $('c-b').disabled = true;
+  try {
+    const r = await chama('/api/conta/' + modo, { nome: $('c-nome').value, email: $('c-email').value, senha: $('c-senha').value, codigo: $('c-cod').value });
+    guardaConta(r); $('c-senha').value = $('c-cod').value = ''; $('d-conta').close();
+    if (r.recuperacao) mostraCodigo(r.recuperacao, () => entrou(r.listas)); else entrou(r.listas);
+  } catch (x) { $('c-e').textContent = erro(x); }
+  $('c-b').disabled = false;
+};
+function guardaConta(r) { conta = { token: r.token, nome: r.nome, email: r.email }; poe('conta', conta); poe('nome', quem = r.nome); }
+function mostraCodigo(c, depois) {
+  const t = c.match(/.{4}/g).join('-');
+  janela('Guarde este código', [par('Se esquecer a senha, só ele abre a sua conta. Tire um print ou mande para você mesmo. Ele não aparece de novo.'), el('p', { className: 'cod', textContent: t })],
+    ['Copiar', () => { navigator.clipboard?.writeText(t).then(() => diz('Código copiado')).catch(() => { }); setTimeout(() => mostraCodigo(c, depois)); }, 1], ['Já guardei', depois]);
+}
+async function novaLista() { const r = await (await fetch('/api/nova', { method: 'POST' })).json(); if (!r.codigo) throw 0; poe('ultima', r.codigo); location.href = '/l/' + r.codigo; }
+async function entrou(listas) {
+  if (cod) { barrado = false; if (!comecou) return comeca(); ws?.close(); await atualiza(); conecta(); if (!barrado) { if (inscrito) inscreve().catch(() => { }); diz('Conta ligada a esta lista'); } return; }
+  try { if (!listas.length) await novaLista(); else if (listas.length === 1) location.href = '/l/' + listas[0].cod; else minhasListas(listas); } catch { diz('Sem conexão. Tente de novo.'); }
+}
+function minhasListas(l) {
+  janela('Suas listas', [...l.map(x => el('button', { className: 'op', textContent: x.rotulo + (x.cod === cod ? ' (aberta)' : ''), onclick: () => { location.href = '/l/' + x.cod; } })),
+    el('button', { className: 'op', textContent: 'Criar outra lista', onclick: () => novaLista().catch(() => diz('Sem conexão. Tente de novo.')) })], ['Voltar', null, 1]);
+}
+function esqueceConta() { conta = null; try { localStorage.removeItem('conta'); } catch { } }
+async function minhaConta() {
+  let r; try { r = await chama('/api/conta/eu'); } catch (e) { if (e.status === 401) { esqueceConta(); return abreConta('entrar'); } return diz('Sem conexão. Tente de novo.'); }
+  const b = (t, f) => el('button', { className: 'op', textContent: t, onclick: () => { $('d-txt').close(); f(); } });
+  janela('Minha conta', [par(r.email), b('Minhas listas', () => minhasListas(r.listas)), b('Trocar a senha', trocaSenha), b('Sair da conta neste aparelho', saiConta), b('Apagar minha conta', apagaConta)], ['Voltar', null, 1]);
+}
+const campoSenha = (t, a) => { const i = el('input', { type: 'password', maxLength: 200, autocomplete: a }), l = el('label', {}, t, i); return [l, i]; };
+function trocaSenha() {
+  const [a, ia] = campoSenha('Senha atual', 'current-password'), [n, ni] = campoSenha('Senha nova (8 ou mais)', 'new-password');
+  janela('Trocar a senha', [a, n, par('Os outros aparelhos vão pedir a senha nova.')], ['Voltar', null, 1], ['Salvar', async () => {
+    try { guardaConta(await chama('/api/conta/senha', { atual: ia.value, senha: ni.value })); diz('Senha trocada'); } catch (e) { diz(e.message === 'senha' ? 'A senha atual não confere.' : erro(e)); }
+  }]);
+}
+async function saiConta() {
+  try { await pede('avisos', { sub: null }); await chama('/api/conta/sair', {}); } catch { return diz('Sem conexão. Tente de novo.'); }
+  poe('avisos:' + cod, false); esqueceConta(); limpaLista(); location.href = '/';
+}
+function limpaLista() { for (const k of ['est:' + cod, 'fila:' + cod, 'conv:' + cod, 'ultima']) try { localStorage.removeItem(k); } catch { } }
+function apagaConta() {
+  const [a, i] = campoSenha('Sua senha', 'current-password');
+  janela('Apagar minha conta?', [par('Apaga seu e-mail, sua senha e seu acesso. Uma lista trancada em que só você está também é apagada. Não dá para desfazer.'), a], ['Voltar', null, 1], ['Apagar conta', async () => {
+    try { await chama('/api/conta/apagar', { atual: i.value }); } catch (e) { return diz(e.message === 'senha' ? 'A senha não confere.' : erro(e)); }
+    esqueceConta(); limpaLista(); location.href = '/';
+  }]);
+}
+async function pessoas() {
+  await atualiza(); if (barrado) return;
+  if (!conta) return janela('Pessoas da lista', [par('Hoje quem tem o link entra na lista. Crie sua conta para poder trancar e escolher quem entra.')], ['Voltar', null, 1], ['Criar conta', () => abreConta('criar')]);
+  if (!acesso) return diz('Sem conexão. Tente de novo.');
+  const dono = acesso.dono === acesso.eu;
+  const faz1 = async (a, c, ok) => { try { acesso = (await pede(a, c)).acesso; diz(ok); pessoas(); } catch { diz('Não deu certo. Tente de novo.'); } };
+  const l = acesso.membros.map(m => el('div', { className: 'pes' }, el('span', { textContent: m.nome + (m.id === acesso.eu ? ' (você)' : '') + (m.id === acesso.dono ? ', dono da lista' : '') }),
+    dono && acesso.trancada && m.id !== acesso.eu ? el('button', { className: 'b t', textContent: 'Tirar', onclick: () => janela(`Tirar ${m.nome}?`, [par('Essa conta perde o acesso e os avisos. O convite antigo deixa de valer.')], ['Voltar', pessoas, 1], ['Tirar', () => faz1('tirar', { id: m.id }, `${m.nome} saiu da lista`)]) }) : ''));
+  const bts = [['Voltar', null, 1]];
+  if (dono) bts.push(acesso.trancada ? ['Destrancar', () => faz1('trancar', { sim: false }, 'Lista aberta para quem tem o link'), 1]
+    : ['Trancar lista', () => janela('Trancar a lista?', [par('Só entram as contas desta relação e quem receber um convite novo. Quem usa sem conta perde o acesso até criar uma.')], ['Voltar', pessoas, 1], ['Trancar', () => faz1('trancar', { sim: true }, 'Lista trancada')])]);
+  if (acesso.trancada) bts.push(['Enviar convite', () => $('convidar').click()]);
+  janela('Pessoas da lista', [par(acesso.trancada ? 'Trancada: só entra quem tem conta e convite.' : 'Aberta: qualquer pessoa com o link entra, mesmo sem conta. Aqui aparecem só as que têm conta.'), ...l], ...bts);
+}
+// Devolve true quando a lista não deixa mais entrar.
+function barra(e) {
+  if (![401, 403, 404].includes(e.status)) return false;
+  barrado = true; comecou = false; ws?.close(); inscrito = false; const cv = le('conv:' + cod); limpaLista(); if (e.status === 401 && cv) poe('conv:' + cod, cv); base = null; fila = [];
+  document.querySelectorAll('dialog[open]').forEach(d => d.close());
+  $('app').hidden = true; $('inicio').hidden = false; $('instala').hidden = true; $('entra').hidden = false; $('ini-f').hidden = true;
+  const [t, p] = e.status === 404 ? ['Lista não encontrada', 'Confira se o link veio inteiro e peça de novo a quem mandou.']
+    : e.status === 401 ? ['Esta lista pede conta', 'Entre na sua conta ou crie uma para continuar.'] : ['Peça um convite', 'Sua conta não está nesta lista. Peça para o dono tocar em “Enviar link” e abra o link novo.'];
+  $('ini-t').textContent = t; $('ini-p').textContent = p; $('ini-ct').hidden = true; $('ini-c').hidden = e.status !== 401;
+  return true;
+}
+// Busca a lista e, com conta, entra nela como pessoa.
+async function atualiza() {
+  const cv = le('conv:' + cod);
+  try {
+    let r;
+    try { r = await pede('estado'); }
+    catch (e) { if (e.status !== 403 || !cv) throw e; await pede('juntar', { convite: cv }); r = await pede('estado'); }
+    if (conta && !r.acesso.eu) { esqueceConta(); diz('Sua sessão terminou. Entre na conta de novo.'); }
+    else if (conta && !r.acesso.membro) { await pede('juntar', {}); r = await pede('estado'); }
+    chave = r.chave; acesso = r.acesso; barrado = false; chegou(r.estado); return true;
+  } catch (e) { if (!e.status || !barra(e)) return false; if (conta && e.status === 401) esqueceConta(); }
+  return false;
+}
+
 /* ---------- vídeo: pôr na tela inicial e ligar avisos ---------- */
 let instalar = null;
 addEventListener('beforeinstallprompt', e => { e.preventDefault(); instalar = e; $('ja').hidden = false; });
@@ -310,23 +425,25 @@ function guia() {
 const verGuia = () => { janela('Instalar e ligar os avisos', [guia()], ['Fechar', () => $('t-c').replaceChildren(), 1]); };
 
 /* ---------- começo ---------- */
+let ouvindo = false;
 async function comeca() {
-  $('inicio').hidden = true; $('app').hidden = false; poe('ultima', cod);
-  refaz(); faixa(); conecta();
-  document.addEventListener('visibilitychange', () => { if (!document.hidden) { conecta(); envia(); pede('estado').then(r => chegou(r.estado)).catch(() => { }); } });
-  addEventListener('online', () => { conecta(); envia(); });
-  try {
-    const r = await pede('estado'); chave = r.chave; chegou(r.estado);
-    if (podeAviso && Notification.permission === 'granted' && le('avisos:' + cod)) await inscreve();
-  } catch (e) {
-    if (e.status === 404) { $('app').hidden = true; $('inicio').hidden = false; $('ini-t').textContent = 'Lista não encontrada'; $('ini-p').textContent = 'Confira se o link veio inteiro e peça de novo a quem mandou.'; $('ini-f').hidden = true; try { localStorage.removeItem('ultima'); } catch { } }
+  comecou = true; barrado = false; $('inicio').hidden = true; $('app').hidden = false; poe('ultima', cod);
+  refaz(); faixa();
+  if (!ouvindo) {
+    ouvindo = true;
+    document.addEventListener('visibilitychange', () => { if (!document.hidden && !barrado) atualiza().then(() => { conecta(); envia(); }); });
+    addEventListener('online', () => { conecta(); envia(); });
   }
+  const ok = await atualiza(); if (barrado) return;
+  conecta();
+  if (ok && podeAviso && Notification.permission === 'granted' && le('avisos:' + cod)) inscreve().catch(() => { });
 }
 if ('serviceWorker' in navigator) navigator.serviceWorker.register('/sw.js').catch(() => { });
 if (!cod && le('ultima')) location.replace('/l/' + le('ultima'));
 else if (cod && quem) comeca();
 else {
   $('inicio').hidden = false; $('ini-nome').value = quem;
+  if (!cod && conta) chama('/api/conta/eu').then(r => entrou(r.listas)).catch(e => { if (e.status === 401) esqueceConta(); });
   if (!instalado && (ios || /Android/.test(navigator.userAgent))) {
     $('instala').hidden = false; $('entra').hidden = true; $('vaga').replaceChildren(guia());
     $('segue').onclick = () => { $('instala').hidden = true; $('vaga').replaceChildren(); $('entra').hidden = false; scrollTo(0, 0); };
@@ -337,7 +454,7 @@ else {
     poe('nome', quem = n);
     if (cod) return comeca();
     $('ini-b').disabled = true;
-    try { const r = await (await fetch('/api/nova', { method: 'POST' })).json(); poe('ultima', r.codigo); location.href = '/l/' + r.codigo; }
+    try { await novaLista(); }
     catch { $('ini-b').disabled = false; diz('Sem conexão. Tente de novo.'); }
   };
 }

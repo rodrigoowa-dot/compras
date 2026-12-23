@@ -1,4 +1,4 @@
-const C = 'compras-2', BASE = ['/', '/app.js', '/regras.js', '/icone-192.png'];
+const C = 'compras-3', BASE = ['/', '/app.js', '/regras.js', '/icone-192.png'];
 self.addEventListener('install', e => { self.skipWaiting(); e.waitUntil(caches.open(C).then(c => c.addAll(BASE))); });
 self.addEventListener('activate', e => e.waitUntil((async () => {
   for (const k of await caches.keys()) if (k !== C) await caches.delete(k);
@@ -27,7 +27,7 @@ self.addEventListener('notificationclick', e => {
   e.notification.close();
   const u = new URL(e.notification.data?.u || '/', location.origin).href;
   e.waitUntil((async () => {
-    const w = (await self.clients.matchAll({ type: 'window', includeUncontrolled: true })).find(x => x.url.split('#')[0] === u);
+    const w = (await self.clients.matchAll({ type: 'window', includeUncontrolled: true })).find(x => new URL(x.url).pathname === new URL(u).pathname);
     return w ? w.focus() : self.clients.openWindow(u);
   })());
 });

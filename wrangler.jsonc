@@ -8,6 +8,6 @@
     "binding": "ASSETS",
     "run_worker_first": ["/api/*", "/l/*"]
   },
-  "durable_objects": { "bindings": [{ "name": "LISTA", "class_name": "Lista" }] },
-  "migrations": [{ "tag": "v1", "new_sqlite_classes": ["Lista"] }]
+  "durable_objects": { "bindings": [{ "name": "LISTA", "class_name": "Lista" }, { "name": "CONTA", "class_name": "Conta" }] },
+  "migrations": [{ "tag": "v1", "new_sqlite_classes": ["Lista"] }, { "tag": "v2", "new_sqlite_classes": ["Conta"] }]
 }

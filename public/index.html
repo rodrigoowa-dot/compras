@@ -90,6 +90,11 @@ details li{display:flex;justify-content:space-between;gap:12px;padding:5px 0;fon
 #inicio p{font-size:18px;max-width:34ch}
 #inicio .b{width:100%}
 #inicio input{background:#fff;color:#1c1a17;border-color:#1c1a17}
+#c-e{color:var(--er);font-weight:600;margin:10px 0 0}#c-e:empty{display:none}
+#ini-ct{font-size:15px!important;margin:26px 0 0}#ini-c .b{background:none;color:#1c1a17;border:2px solid #1c1a17}
+#entra .acoes{margin-top:10px}
+.cod{font-size:25px;font-weight:800;text-align:center;background:var(--ca);border-radius:12px;padding:16px 8px;user-select:all}
+.pes{display:flex;justify-content:space-between;align-items:center;min-height:52px;border-bottom:1px solid var(--li)}
 .guia{display:grid;justify-items:center;gap:12px}
 .guia video{display:block;height:min(56dvh,560px);aspect-ratio:32/45;max-width:100%;border-radius:18px;background:#1c1a17;cursor:pointer}
 .abas{display:flex;background:#1c1a17;border-radius:12px;padding:4px}
@@ -119,6 +124,8 @@ details li{display:flex;justify-content:space-between;gap:12px;padding:5px 0;fon
     <p style="font-size:14px;margin:8px 0 16px">Aparece nos avisos, como em “Ana comprou arroz”.</p>
     <button class="b" id="ini-b">Entrar na lista</button>
   </form>
+  <div id="ini-c"><p id="ini-ct">Com conta, a lista volta se você trocar de celular.</p>
+    <div class="acoes"><button class="b s" id="c-entrar">Já tenho conta</button><button class="b s" id="c-criar">Criar conta</button></div></div>
   </div>
 </div></section>
 
@@ -143,6 +150,15 @@ details li{display:flex;justify-content:space-between;gap:12px;padding:5px 0;fon
   <div class="par"><div><label for="i-qtd">Quantidade</label><input id="i-qtd" maxlength="20" placeholder="2 kg"></div><div id="i-pb"><label for="i-preco">Quanto custou (R$)</label><input id="i-preco" inputmode="decimal" placeholder="0,00"></div></div>
   <label for="i-cat">Setor</label><select id="i-cat"></select>
   <div class="acoes"><button type="button" class="b t" id="i-apagar">Apagar</button><button type="button" class="b s" data-x>Cancelar</button><button class="b">Salvar</button></div>
+</form></dialog>
+<dialog id="d-conta"><form id="fc"><h2 id="c-t"></h2>
+  <div id="c-n"><label for="c-nome">Seu nome</label><input id="c-nome" maxlength="30" autocomplete="given-name"></div>
+  <label for="c-email">E-mail</label><input id="c-email" type="email" maxlength="119" autocomplete="username" autocapitalize="none" required>
+  <div id="c-r"><label for="c-cod">Código de recuperação</label><input id="c-cod" maxlength="30" autocomplete="off" autocapitalize="none"></div>
+  <label for="c-senha" id="c-sl">Senha</label><input id="c-senha" type="password" maxlength="200" required>
+  <p id="c-e" role="alert"></p>
+  <div class="acoes"><button type="button" class="b s" data-x>Voltar</button><button class="b" id="c-b"></button></div>
+  <button type="button" class="b t" id="c-esq">Esqueci a senha</button>
 </form></dialog>
 <dialog id="d-menu"><h2>Mais opções</h2><div id="m-ops"></div><div class="acoes"><button class="b s" data-x>Voltar</button></div></dialog>
 <dialog id="d-txt"><h2 id="t-t"></h2><div id="t-c"></div><div class="acoes" id="t-a"></div></dialog>
