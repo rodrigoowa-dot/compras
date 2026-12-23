@@ -228,6 +228,7 @@ $('menu').onclick = () => {
   const o = (t, s, f) => el('button', { className: 'op', onclick: () => { $('d-menu').close(); f(); } }, t, el('small', { textContent: s }));
   $('m-ops').replaceChildren(
     o('Avisos no celular', inscrito ? 'Ligados neste aparelho. Toque para testar ou desligar.' : 'Desligados neste aparelho.', avisos),
+    o('Vídeo: instalar e ligar avisos', 'Passo a passo para iPhone e Android.', verGuia),
     o('Meses anteriores', 'O que foi comprado e quanto custou.', historico),
     o('Fechar o mês', 'Guarda os comprados e começa a lista nova.', fecha),
     o('Mudar meu nome', `Agora: ${quem}`, () => {
@@ -256,11 +257,11 @@ function faixa() {
   const mostra = !inscrito && !(podeAviso && Notification.permission === 'denied');
   $('ligar').hidden = !mostra;
   $('ligar-t').textContent = ios && !instalado ? 'Para receber avisos no iPhone, ponha o app na Tela de Início.' : 'Receba um aviso quando alguém adicionar ou comprar um item.';
-  $('ligar-b').textContent = ios && !instalado ? 'Ver como' : 'Ligar avisos';
+  $('ligar-b').textContent = ios && !instalado ? 'Ver o vídeo' : 'Ligar avisos';
 }
 async function avisos() {
   if (ios && !instalado) {
-    return janela('Avisos no iPhone', [el('ol', {}, ...['Abra este link no Safari.', 'Toque em Compartilhar, o quadrado com a seta para cima.', 'Escolha “Adicionar à Tela de Início” e confirme.', 'Abra o app pelo ícone novo, ponha seu nome e toque em “Ligar avisos”.'].map(t => el('li', { textContent: t })))], ['Entendi', null, 1]);
+    return verGuia();
   }
   if (!podeAviso) return janela('Avisos', [par('Este navegador não recebe avisos. Abra o link no Chrome, ou no Safari se for iPhone.')], ['Entendi', null, 1]);
   if (inscrito) return janela('Avisos ligados', [par('Este aparelho recebe um aviso quando outra pessoa adiciona ou compra. O que você mesmo faz não avisa aqui.')],
@@ -273,6 +274,40 @@ async function testa() {
   try { diz((await pede('teste', {})).ok ? 'Avisos ligados. Mandei um de teste.' : 'O aviso de teste não saiu. Tente de novo.'); } catch { diz('Sem conexão. Tente de novo.'); }
 }
 $('ligar-b').onclick = avisos;
+
+/* ---------- vídeo: pôr na tela inicial e ligar avisos ---------- */
+let instalar = null;
+addEventListener('beforeinstallprompt', e => { e.preventDefault(); instalar = e; $('ja').hidden = false; });
+addEventListener('appinstalled', () => { instalar = null; $('ja').hidden = true; diz('Instalado. Agora abra pelo ícone Compras.'); });
+$('ja').onclick = async () => { const i = instalar; if (!i) return; instalar = null; $('ja').hidden = true; await i.prompt(); };
+const PASSOS = {
+  iphone: ['Abra o link no Safari.', 'Toque em Compartilhar, o quadrado com a seta para cima. Se não aparecer, toque antes nos três pontinhos (•••).', 'Escolha “Adicionar à Tela de Início” e confirme em Adicionar.', 'Abra pelo ícone Compras e ponha seu nome.', 'Toque em “Ligar avisos” e em Permitir.'],
+  android: ['Abra o link no Chrome.', 'Toque nos três pontinhos, no canto de cima.', 'Escolha “Adicionar à tela inicial” ou “Instalar app” e confirme.', 'Abra pelo ícone Compras e ponha seu nome.', 'Toque em “Ligar avisos” e em Permitir.'],
+};
+const videos = {};
+// O vídeo vem inteiro de uma vez: o Safari não toca vídeo servido em partes por este servidor.
+const pegaVideo = q => videos[q] ||= fetch(`/guia-${q}.mp4`).then(r => { if (!r.ok) throw 0; return r.blob(); }).then(b => URL.createObjectURL(new Blob([b], { type: 'video/mp4' }))).catch(e => { delete videos[q]; throw e; });
+function guia() {
+  const v = el('video', { muted: true, loop: true, playsInline: true }), ol = el('ol'), d = el('details', {}, el('summary', { textContent: 'Ver os passos escritos' }), ol);
+  v.setAttribute('muted', ''); v.setAttribute('playsinline', ''); v.setAttribute('aria-label', 'Vídeo sem som mostrando como instalar o app e ligar os avisos. Os passos estão escritos abaixo.');
+  v.onclick = () => { if (!v.controls) v.paused ? v.play() : v.pause(); };
+  const abas = [['iphone', 'iPhone'], ['android', 'Android']].map(([q, t]) => { const b = el('button', { type: 'button', textContent: t, onclick: () => mostra(q) }); b.dataset.q = q; return b; });
+  let atual;
+  async function mostra(q) {
+    atual = q; abas.forEach(b => b.setAttribute('aria-pressed', b.dataset.q === q));
+    ol.replaceChildren(...PASSOS[q].map(t => el('li', { textContent: t })));
+    v.poster = `/guia-${q}.jpg`; v.removeAttribute('src'); v.load();
+    try {
+      const u = await pegaVideo(q); if (atual !== q) return;
+      v.src = u;
+      if (matchMedia('(prefers-reduced-motion:reduce)').matches) v.controls = true;
+      else await v.play().catch(e => { if (e.name === 'NotAllowedError') v.controls = true; }); // modo de pouca energia
+    } catch { d.open = true; }
+  }
+  mostra(ios || !/Android/.test(navigator.userAgent) ? 'iphone' : 'android');
+  return el('div', { className: 'guia' }, el('div', { className: 'abas' }, ...abas), v, d);
+}
+const verGuia = () => { janela('Instalar e ligar os avisos', [guia()], ['Fechar', () => $('t-c').replaceChildren(), 1]); };
 
 /* ---------- começo ---------- */
 async function comeca() {
@@ -292,6 +327,10 @@ if (!cod && le('ultima')) location.replace('/l/' + le('ultima'));
 else if (cod && quem) comeca();
 else {
   $('inicio').hidden = false; $('ini-nome').value = quem;
+  if (!instalado && (ios || /Android/.test(navigator.userAgent))) {
+    $('instala').hidden = false; $('entra').hidden = true; $('vaga').replaceChildren(guia());
+    $('segue').onclick = () => { $('instala').hidden = true; $('vaga').replaceChildren(); $('entra').hidden = false; scrollTo(0, 0); };
+  }
   if (!cod) $('ini-b').textContent = 'Criar nossa lista';
   $('ini-f').onsubmit = async e => {
     e.preventDefault(); const n = $('ini-nome').value.trim(); if (!n) return;

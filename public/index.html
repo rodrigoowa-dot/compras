@@ -90,12 +90,26 @@ details li{display:flex;justify-content:space-between;gap:12px;padding:5px 0;fon
 #inicio p{font-size:18px;max-width:34ch}
 #inicio .b{width:100%}
 #inicio input{background:#fff;color:#1c1a17;border-color:#1c1a17}
+.guia{display:grid;justify-items:center;gap:12px}
+.guia video{display:block;height:min(56dvh,560px);aspect-ratio:32/45;max-width:100%;border-radius:18px;background:#1c1a17;cursor:pointer}
+.abas{display:flex;background:#1c1a17;border-radius:12px;padding:4px}
+.abas button{border:0;background:none;color:#fff;min-height:44px;padding:0 20px;border-radius:9px;font-weight:700}
+.abas [aria-pressed=true]{background:#ffd400;color:#1c1a17}
+.guia details{width:100%;border:0}.guia summary{text-align:center;padding:8px 0;font-size:15px}
+#instala h1{font-size:clamp(30px,8.6vw,44px);margin:0 0 14px;text-align:center}
+#instala .acoes{margin-top:8px}
 @media(min-width:620px){dialog{margin:auto;border-radius:18px}}
 @media(prefers-reduced-motion:reduce){*{transition:none!important}}
 </style>
 </head>
 <body>
 <section id="inicio" hidden><div class="w">
+  <div id="instala" hidden>
+    <h1>Ponha na tela inicial e ligue os avisos</h1>
+    <div id="vaga"></div>
+    <div class="acoes"><button class="b" id="ja" hidden>Instalar agora</button><button class="b" id="segue">Continuar</button></div>
+  </div>
+  <div id="entra">
   <img src="/icone-192.png" alt="">
   <h1 id="ini-t">Compras do mês</h1>
   <p id="ini-p">Uma lista só para a casa toda, com aviso no celular quando alguém adiciona ou compra.</p>
@@ -105,6 +119,7 @@ details li{display:flex;justify-content:space-between;gap:12px;padding:5px 0;fon
     <p style="font-size:14px;margin:8px 0 16px">Aparece nos avisos, como em “Ana comprou arroz”.</p>
     <button class="b" id="ini-b">Entrar na lista</button>
   </form>
+  </div>
 </div></section>
 
 <div id="app" hidden>
