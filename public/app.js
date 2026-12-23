@@ -268,7 +268,7 @@ async function inscreve() {
 function faixa() {
   const mostra = !inscrito && !(podeAviso && Notification.permission === 'denied');
   $('ligar').hidden = !mostra;
-  $('ligar-t').textContent = ios && !instalado ? 'Para receber avisos no iPhone, ponha o app na Tela de Início.' : 'Receba um aviso quando alguém adicionar ou comprar um item.';
+  $('ligar-t').textContent = ios && !instalado ? 'Para receber avisos no iPhone, coloque o app na Tela de Início.' : 'Receba um aviso quando alguém adicionar ou comprar um item.';
   $('ligar-b').textContent = ios && !instalado ? 'Ver o vídeo' : 'Ligar avisos';
 }
 async function avisos() {
@@ -396,8 +396,8 @@ addEventListener('beforeinstallprompt', e => { e.preventDefault(); instalar = e;
 addEventListener('appinstalled', () => { instalar = null; $('ja').hidden = true; diz('Instalado. Agora abra pelo ícone Compras.'); });
 $('ja').onclick = async () => { const i = instalar; if (!i) return; instalar = null; $('ja').hidden = true; await i.prompt(); };
 const PASSOS = {
-  iphone: ['Abra o link no Safari.', 'Toque em Compartilhar, o quadrado com a seta para cima. Se não aparecer, toque antes nos três pontinhos (•••).', 'Escolha “Adicionar à Tela de Início” e confirme em Adicionar.', 'Abra pelo ícone Compras e ponha seu nome.', 'Toque em “Ligar avisos” e em Permitir.'],
-  android: ['Abra o link no Chrome.', 'Toque nos três pontinhos, no canto de cima.', 'Escolha “Adicionar à tela inicial” ou “Instalar app” e confirme.', 'Abra pelo ícone Compras e ponha seu nome.', 'Toque em “Ligar avisos” e em Permitir.'],
+  iphone: ['Abra o link no Safari.', 'Toque em Compartilhar, o quadrado com a seta para cima. Se não aparecer, toque antes nos três pontinhos (•••).', 'Escolha “Adicionar à Tela de Início” e confirme em Adicionar.', 'Abra pelo ícone Compras e coloque seu nome.', 'Toque em “Ligar avisos” e em Permitir.'],
+  android: ['Abra o link no Chrome.', 'Toque nos três pontinhos, no canto de cima.', 'Escolha “Adicionar à tela inicial” ou “Instalar app” e confirme.', 'Abra pelo ícone Compras e coloque seu nome.', 'Toque em “Ligar avisos” e em Permitir.'],
 };
 const videos = {};
 // O vídeo vem inteiro de uma vez: o Safari não toca vídeo servido em partes por este servidor.
