@@ -237,7 +237,7 @@ $('menu').onclick = () => {
     o('Vídeo: instalar e ligar avisos', 'Passo a passo para iPhone e Android.', verGuia),
     o('Meses anteriores', 'O que foi comprado e quanto custou.', historico),
     o('Fechar o mês', 'Guarda os comprados e começa a lista nova.', fecha),
-    conta ? o('Minha conta', conta.email, minhaConta) : o('Entrar ou criar conta', 'Para a lista voltar se trocar de celular.', () => abreConta('criar')),
+    conta ? o('Minha conta', conta.email, minhaConta) : o('Entrar ou criar conta', 'Para usar a mesma lista em outro aparelho.', () => abreConta('entrar')),
     o('Pessoas da lista', acesso?.trancada ? 'Trancada: só contas convidadas.' : 'Aberta para quem tem o link.', pessoas),
     o('Mudar meu nome', `Agora: ${quem}`, () => {
       const i = el('input', { value: quem, maxLength: 30 }); i.setAttribute('aria-label', 'Seu nome');
@@ -288,7 +288,7 @@ async function testa() {
 $('ligar-b').onclick = avisos;
 
 /* ---------- contas ---------- */
-const ERROS = { existe: 'Este e-mail já tem conta. Toque em Voltar e use “Já tenho conta”.', curta: 'A senha precisa de pelo menos 8 letras ou números.', dados: 'Confira o nome e o e-mail.', senha: 'E-mail ou senha não conferem.', codigo: 'E-mail ou código não conferem.', muitas: 'Muitas tentativas. Espere 10 minutos.' };
+const ERROS = { existe: 'Este e-mail já tem conta. Toque em “Já tenho conta”.', curta: 'A senha precisa de pelo menos 8 letras ou números.', dados: 'Confira o nome e o e-mail.', senha: 'E-mail ou senha não conferem.', codigo: 'E-mail ou código não conferem.', muitas: 'Muitas tentativas. Espere 10 minutos.' };
 const erro = e => ERROS[e.message] || 'Sem conexão. Tente de novo.';
 let modo;
 function abreConta(m) {
@@ -297,11 +297,13 @@ function abreConta(m) {
   $('c-b').textContent = { entrar: 'Entrar', criar: 'Criar conta', recuperar: 'Salvar senha' }[m];
   $('c-sl').textContent = { entrar: 'Senha', criar: 'Crie uma senha (8 ou mais)', recuperar: 'Senha nova (8 ou mais)' }[m];
   $('c-n').hidden = m !== 'criar'; $('c-r').hidden = m !== 'recuperar'; $('c-esq').hidden = m !== 'entrar';
+  $('c-troca').textContent = m === 'entrar' ? 'Criar conta nova' : 'Já tenho conta';
   $('c-senha').autocomplete = m === 'entrar' ? 'current-password' : 'new-password'; $('c-senha').value = '';
   if (m === 'criar' && !$('c-nome').value) $('c-nome').value = quem || $('ini-nome').value;
   if (!$('d-conta').open) $('d-conta').showModal();
 }
 $('c-entrar').onclick = () => abreConta('entrar'); $('c-criar').onclick = () => abreConta('criar'); $('c-esq').onclick = () => abreConta('recuperar');
+$('c-troca').onclick = () => abreConta(modo === 'entrar' ? 'criar' : 'entrar');
 $('fc').onsubmit = async e => {
   e.preventDefault(); $('c-e').textContent = ''; $('c-b').disabled = true;
   try {
@@ -319,6 +321,16 @@ function mostraCodigo(c, depois) {
 }
 async function novaLista() { const r = await (await fetch('/api/nova', { method: 'POST' })).json(); if (!r.codigo) throw 0; poe('ultima', r.codigo); location.href = '/l/' + r.codigo; }
 async function entrou(listas) {
+  // entrou pelo menu, mas a conta já tem outra lista: pergunta antes de misturar
+  if (cod && comecou && listas.length && !listas.some(l => l.cod === cod)) {
+    const vai = l => { poe('ultima', l.cod); location.href = '/l/' + l.cod; };
+    return janela('Sua conta já tem lista', [par('A lista aberta neste aparelho é outra. Para ver a mesma dos outros aparelhos, abra a da conta. Os itens desta não vão junto.'),
+      ...(listas.length > 1 ? listas.map(l => el('button', { className: 'op', textContent: l.rotulo, onclick: () => vai(l) })) : [])],
+      ['Ficar nesta', () => ligaConta(), 1], ...(listas.length === 1 ? [['Abrir a da conta', () => vai(listas[0])]] : []));
+  }
+  return ligaConta(listas);
+}
+async function ligaConta(listas) {
   if (cod) { barrado = false; if (!comecou) return comeca(); ws?.close(); await atualiza(); conecta(); if (!barrado) { if (inscrito) inscreve().catch(() => { }); diz('Conta ligada a esta lista'); } return; }
   try { if (!listas.length) await novaLista(); else if (listas.length === 1) location.href = '/l/' + listas[0].cod; else minhasListas(listas); } catch { diz('Sem conexão. Tente de novo.'); }
 }
@@ -439,7 +451,11 @@ async function comeca() {
   if (ok && podeAviso && Notification.permission === 'granted' && le('avisos:' + cod)) inscreve().catch(() => { });
 }
 if ('serviceWorker' in navigator) navigator.serviceWorker.register('/sw.js').catch(() => { });
-if (!cod && le('ultima')) location.replace('/l/' + le('ultima'));
+// O ícone guarda a lista de quando foi instalado; se a pessoa trocou de lista, abre a última.
+let abriu; try { abriu = sessionStorage.getItem('abriu'); sessionStorage.setItem('abriu', '1'); } catch { abriu = 1; }
+const outra = cod && instalado && !abriu && !conv && le('ultima') !== cod && le('ultima');
+if (outra) location.replace('/l/' + outra);
+else if (!cod && le('ultima')) location.replace('/l/' + le('ultima'));
 else if (cod && quem) comeca();
 else {
   $('inicio').hidden = false; $('ini-nome').value = quem;
