@@ -18,16 +18,16 @@ export function aplica(st, op, quem, agora, mesAtual) {
   if (op.op === 'add') {
     const nome = txt(op.nome, 80);
     if (i || !nome || st.itens.length >= 500) return null;
-    st.itens.push({ id: op.id, nome, qtd: txt(op.qtd, 20), cat: cat(op.cat), por: quem, em: agora, ok: false, preco: null, comprou: '', cem: 0 });
+    st.itens.push({ id: op.id, nome, qtd: txt(op.qtd, 20), cat: cat(op.cat), por: quem, em: agora, ok: false, preco: null, comprou: '', cem: 0, obs: txt(op.obs, 200), plano: !!op.plano });
     return { tipo: 'add', id: op.id };
   }
   if (op.op === 'fechar') {
     if (st.hist.some(h => h.id === op.id)) return null;
-    const feitos = st.itens.filter(x => x.ok);
+    const feitos = st.itens.filter(x => x.ok && !x.plano); // planejados não têm mês
     if (!feitos.length) return null;
     st.hist.unshift({ id: op.id, mes: st.mes, itens: feitos.map(({ nome, qtd, cat, preco }) => ({ nome, qtd, cat, preco })) });
     st.hist = st.hist.slice(0, 24);
-    st.itens = st.itens.filter(x => !x.ok);
+    st.itens = st.itens.filter(x => !x.ok || x.plano);
     const s = mesSeguinte(st.mes);
     st.mes = mesAtual > s ? mesAtual : s;
     return { tipo: 'fechar', id: op.id };
@@ -40,14 +40,20 @@ export function aplica(st, op, quem, agora, mesAtual) {
   }
   if (op.op === 'voltar') {
     if (!i.ok) return null;
-    i.ok = false; i.comprou = ''; i.cem = 0; i.preco = null;
+    i.ok = false; i.comprou = ''; i.cem = 0; if (!i.plano) i.preco = null; // no planejado é a previsão
     return { tipo: 'voltar', id: i.id };
   }
   if (op.op === 'editar') {
     const nome = txt(op.nome, 80);
     if (!nome) return null;
     i.nome = nome; i.qtd = txt(op.qtd, 20); i.cat = cat(op.cat); i.preco = preco(op.preco);
+    if (op.obs !== undefined) i.obs = txt(op.obs, 200);
     return { tipo: 'editar', id: i.id };
+  }
+  if (op.op === 'mover') {
+    if (i.ok || !!i.plano === !!op.plano) return null;
+    i.plano = !!op.plano; i.cat = cat(op.cat); if (!i.plano) i.preco = null;
+    return { tipo: 'mover', id: i.id };
   }
   if (op.op === 'apagar') {
     st.itens = st.itens.filter(x => x !== i);

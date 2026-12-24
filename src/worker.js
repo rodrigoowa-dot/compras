@@ -154,11 +154,13 @@ export class Lista extends DurableObject {
       if (!ev) continue;
       mudou = true;
       const it = st.itens.find(x => x.id === ev.id) || antes;
-      evs.push({ tipo: ev.tipo, nome: it?.nome || '' });
+      const plano = ev.tipo !== 'fechar' && !!it?.plano;
+      evs.push({ tipo: ev.tipo, nome: it?.nome || '', plano });
+      if (ev.tipo === 'mover') fila = fila.filter(f => !(f.id === ev.id && f.tipo === 'mover'));
       if (ev.tipo === 'voltar') fila = fila.filter(f => !(f.id === ev.id && f.tipo === 'comprar'));
       else if (ev.tipo === 'apagar') fila = fila.filter(f => f.id !== ev.id);
       else if (ev.tipo === 'editar') fila.forEach(f => { if (f.id === ev.id) { f.nome = it.nome; f.qtd = it.qtd; } });
-      else fila.push({ tipo: ev.tipo, id: ev.id, dev, quem, nome: it?.nome || '', qtd: it?.qtd || '', em: Date.now() });
+      else fila.push({ tipo: ev.tipo, plano, id: ev.id, dev, quem, nome: it?.nome || '', qtd: it?.qtd || '', em: Date.now() });
     }
     if (!mudou) return st;
     st.rev++;
@@ -174,8 +176,8 @@ export class Lista extends DurableObject {
     if (!st) return;
     await storage.delete('fila');
     const grupos = new Map();
-    for (const f of fila) { const k = f.dev + f.tipo; grupos.has(k) ? grupos.get(k).push(f) : grupos.set(k, [f]); }
-    const faltam = st.itens.filter(x => !x.ok).length;
+    for (const f of fila) { const k = f.dev + f.tipo + !!f.plano; grupos.has(k) ? grupos.get(k).push(f) : grupos.set(k, [f]); }
+    const faltam = st.itens.filter(x => !x.ok && !x.plano).length;
     const subs = await storage.list({ prefix: 's:' }), envios = [];
     for (const g of grupos.values()) {
       const a = aviso(g, faltam);
@@ -187,7 +189,7 @@ export class Lista extends DurableObject {
     const g = await this.ctx.storage.get(['chaves', 'cod', 'origem']);
     for (let i = 0; i < 2; i++) {
       try {
-        const r = await envia(s.sub, { ...a, u: '/l/' + g.get('cod') }, g.get('chaves'), g.get('origem'));
+        const r = await envia(s.sub, { ...a, u: '/l/' + g.get('cod') + (a.plano ? '#planejados' : '') }, g.get('chaves'), g.get('origem'));
         if (r === 404 || r === 410) { await this.ctx.storage.delete(k); return false; }
         if (r < 300) return true;
         console.log('aviso recusado', r);
@@ -205,6 +207,9 @@ export function aviso(g, faltam) {
   const { quem, tipo } = g[0], n = g.length;
   if (tipo === 'fechar') return { t: `${quem} fechou o mês`, b: 'A lista nova já está aberta.', tag: 'fechar' };
   const nomes = g.slice(0, 6).map(f => f.nome + (f.qtd ? ` (${f.qtd})` : '')).join(', ') + (n > 6 ? ` e mais ${n - 6}` : '');
+  if (tipo === 'mover') return g[0].plano ? { t: `${quem} deixou para depois`, b: `${nomes} foi para os planejados.`, tag: 'mover-' + g[0].id, plano: true }
+    : { t: `${quem} quer comprar este mês`, b: `${nomes} saiu dos planejados.`, tag: 'mover-' + g[0].id };
+  if (g[0].plano) return { t: tipo === 'add' ? (n === 1 ? `${quem} planejou uma compra` : `${quem} planejou ${n} compras`) : `${quem} comprou o que vocês planejavam`, b: nomes, tag: 'plano-' + g[0].id, plano: true };
   if (tipo === 'add') return { t: n === 1 ? `${quem} adicionou um item` : `${quem} adicionou ${n} itens`, b: nomes, tag: 'add-' + g[0].id };
   const resto = faltam === 0 ? 'Lista completa!' : faltam === 1 ? 'Falta 1 item.' : `Faltam ${faltam} itens.`;
   return { t: n === 1 ? `${quem} comprou um item` : `${quem} comprou ${n} itens`, b: `${nomes}. ${resto}`, tag: 'comprar-' + g[0].id };

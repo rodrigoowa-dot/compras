@@ -99,8 +99,8 @@ function conecta() {
   w.onclose = () => { if (ws !== w) return; ligado = false; clearInterval(bate); rede(); setTimeout(() => { if (!document.hidden) atualiza().then(conecta); }, 3000); };
 }
 function noticia({ quem, evs }) {
-  for (const [tipo, fez] of [['add', 'adicionou'], ['comprar', 'comprou'], ['fechar', 'fechou o mês']]) {
-    const l = evs.filter(e => e.tipo === tipo); if (!l.length) continue;
+  for (const [tipo, fez, p] of [['add', 'planejou', 1], ['comprar', 'comprou', 1], ['mover', 'mudou de lista:'], ['add', 'adicionou'], ['comprar', 'comprou'], ['fechar', 'fechou o mês']]) {
+    const l = evs.filter(e => e.tipo === tipo && (tipo === 'mover' || !!e.plano === !!p)); if (!l.length) continue;
     diz(tipo === 'fechar' ? `${quem} ${fez}` : `${quem} ${fez} ${l.length > 2 ? l.length + ' itens' : l.map(e => e.nome).join(' e ')}`);
   }
 }
@@ -108,6 +108,11 @@ const rede = () => { $('rede').textContent = ligado && !fila.length ? 'Cestou' :
 
 /* ---------- tela ---------- */
 let tAviso;
+let aba = location.hash === '#planejados' ? 'planos' : 'mes';
+const daAba = () => st.itens.filter(i => !!i.plano === (aba === 'planos'));
+function vaiAba(a) { aba = a; desenha(); }
+$('a-mes').onclick = () => vaiAba('mes'); $('a-planos').onclick = () => vaiAba('planos');
+if ('serviceWorker' in navigator) navigator.serviceWorker.onmessage = e => { if (e.data?.aba && comecou) vaiAba(e.data.aba); };
 function diz(t, rot, f) {
   const [s, b] = $('aviso').children; s.textContent = t; b.hidden = !rot; b.textContent = rot || '';
   b.onclick = () => { $('aviso').hidden = true; f(); };
@@ -123,39 +128,46 @@ function linha(i) {
     diz(`${i.nome}: comprado`, 'Colocar o preço', () => abre(i.id, true));
   };
   const t = el('button', { className: 'it', onclick: () => abre(i.id) },
-    el('span', {}, el('u', { textContent: i.nome }), el('small', { textContent: i.ok ? `${i.comprou} comprou` : `${i.por} pediu` })),
-    el('em', { textContent: i.ok && i.preco ? rs(i.preco) : i.qtd }));
+    el('span', {}, el('u', { textContent: i.nome }), el('small', { textContent: (i.ok ? `${i.comprou} comprou${i.plano ? ' em ' + new Date(i.cem).toLocaleDateString('pt-BR') : ''}` : i.plano ? i.obs || `Ideia de ${i.por}` : `${i.por} pediu`) })),
+    el('em', { textContent: i.preco && (i.ok || i.plano) ? rs(i.preco) : i.qtd }));
   t.dataset.k = 't' + i.id;
   return el('li', { className: i.ok ? 'ok' : '' }, c, t);
 }
 function desenha() {
-  const falta = st.itens.filter(i => !i.ok), feito = st.itens.filter(i => i.ok).sort((a, b) => b.cem - a.cem), n = st.itens.length, g = soma(feito);
-  const m = nomeMes(st.mes); $('mes').textContent = m.charAt(0).toUpperCase() + m.slice(1);
-  $('conta').textContent = !n ? 'Lista vazia' : !falta.length ? 'Tudo comprado' : `${feito.length} de ${n} ${n === 1 ? 'comprado' : 'comprados'}`;
+  const P = aba === 'planos', itens = daAba(), falta = itens.filter(i => !i.ok), feito = itens.filter(i => i.ok).sort((a, b) => b.cem - a.cem), n = itens.length, g = soma(P ? falta : feito);
+  const np = st.itens.filter(i => i.plano && !i.ok).length;
+  $('a-mes').setAttribute('aria-pressed', !P); $('a-planos').setAttribute('aria-pressed', P); $('a-planos').textContent = np ? `Planejados (${np})` : 'Planejados';
+  $('n').placeholder = P ? 'O que vocês querem?' : 'O que está faltando?';
+  $('dica').textContent = P ? 'Sem data: fica aqui até vocês comprarem.' : 'Pode colocar vários de uma vez: arroz 5kg, feijão 2, detergente';
+  $('etq-t').textContent = P ? 'Previsto' : 'Já gastamos'; $('barra').hidden = P;
+  const m = nomeMes(st.mes); $('mes').textContent = P ? 'Planejados' : m.charAt(0).toUpperCase() + m.slice(1);
+  $('conta').textContent = P ? (falta.length ? `${falta.length} ${falta.length === 1 ? 'item' : 'itens'} sem data` : 'Nada planejado') : !n ? 'Lista vazia' : !falta.length ? 'Tudo comprado' : `${feito.length} de ${n} ${n === 1 ? 'comprado' : 'comprados'}`;
   $('prog').style.width = n ? feito.length / n * 100 + '%' : 0;
   $('etq').hidden = !g; $('total').textContent = rs(g);
   const foco = document.activeElement?.dataset?.k, L = [];
-  if (!n) {
+  if (!n && P) L.push(el('div', { className: 'vazio' }, el('b', { textContent: 'Qual é a próxima compra grande?' }), el('p', { textContent: 'Guarde aqui o que vocês querem comprar um dia, sem data marcada.' })));
+  if (!n && !P) {
     const v = el('div', { className: 'vazio' }, el('b', { textContent: 'O que está faltando em casa?' }), el('p', { textContent: 'Escreva ali em cima. Quem ligou os avisos fica sabendo na hora.' }));
     if (st.hist.length) v.append(el('button', { className: 'b s', textContent: `Repetir a lista de ${nomeMes(st.hist[0].mes)}`, onclick: () => repete(st.hist[0]) }));
     L.push(v);
   }
-  for (const c of CATS) {
+  if (P && falta.length) L.push(el('ul', { style: 'margin-top:12px' }, ...[...falta].sort((a, b) => b.em - a.em).map(linha)));
+  if (!P) for (const c of CATS) {
     const l = falta.filter(i => i.cat === c); if (!l.length) continue;
     L.push(el('h2', {}, c, el('span', { textContent: l.length })), el('ul', {}, ...l.map(linha)));
   }
   if (feito.length) {
     const b = el('button', { className: 'b t', textContent: abertos ? 'Esconder' : 'Mostrar', onclick: () => { poe('abertos', abertos = !abertos); desenha(); } });
     b.dataset.k = 'mostrar'; b.setAttribute('aria-expanded', abertos);
-    L.push(el('h2', {}, `Comprados (${feito.length})`, b)); if (abertos) L.push(el('ul', {}, ...feito.map(linha)));
-    L.push(el('div', { className: 'acoes' }, el('button', { className: 'b s', textContent: 'Fechar o mês', onclick: fecha })));
+    L.push(el('h2', {}, `${P ? 'Já compramos' : 'Comprados'} (${feito.length})`, b)); if (abertos) L.push(el('ul', {}, ...feito.map(linha)));
+    if (!P) L.push(el('div', { className: 'acoes' }, el('button', { className: 'b s', textContent: 'Fechar o mês', onclick: fecha })));
   }
   $('lista').replaceChildren(...L); rede();
   if (foco) document.querySelector(`[data-k="${foco}"]`)?.focus({ preventScroll: true });
 }
 $('f').onsubmit = e => {
   e.preventDefault();
-  const l = $('n').value.split(/\n|;|,(?!\d)/).map(entende).filter(x => x.nome);
+  const l = $('n').value.split(/\n|;|,(?!\d)/).map(aba === 'planos' ? soNome : entende).filter(x => x.nome);
   if (!l.length) return;
   $('n').value = ''; poeItens(l); $('n').focus();
 };
@@ -163,20 +175,25 @@ $('n').addEventListener('paste', e => { // lista colada do WhatsApp, uma linha p
   const t = e.clipboardData.getData('text'); if (!/\n/.test(t.trim())) return;
   e.preventDefault(); $('n').value = ($('n').value + ' ' + t.trim().replace(/\s*\n+\s*/g, '; ')).trim();
 });
+// planejado não separa quantidade: "iPhone 17" é o nome inteiro
+const soNome = t => { t = t.trim(); return { nome: /^[a-z][A-Z]/.test(t) ? t : t.charAt(0).toUpperCase() + t.slice(1), qtd: '', cat: setor(t) }; };
 function poeItens(l) {
-  const tem = new Set(st.itens.filter(i => !i.ok).map(i => semAcento(i.nome))), novos = [], rep = [];
+  const plano = aba === 'planos', tem = new Set(daAba().filter(i => !i.ok).map(i => semAcento(i.nome))), novos = [], rep = [];
   for (const x of l) { const k = semAcento(x.nome); tem.has(k) ? rep.push(x.nome) : (tem.add(k), novos.push(x)); }
-  if (novos.length) faz(...novos.map(x => ({ op: 'add', id: novoId(), nome: x.nome, qtd: x.qtd, cat: x.cat })));
+  if (novos.length) faz(...novos.map(x => ({ op: 'add', id: novoId(), nome: x.nome, qtd: x.qtd, cat: x.cat, plano })));
   if (rep.length) diz(rep.length === 1 ? `${rep[0]} já está na lista` : `${rep.length} itens já estavam na lista`);
   else diz(novos.length === 1 ? `${novos[0].nome} entrou na lista` : `${novos.length} itens entraram na lista`);
 }
-const repete = h => poeItens(h.itens);
+const repete = h => { aba = 'mes'; poeItens(h.itens); };
 
 $('i-cat').append(...CATS.map(c => el('option', { textContent: c })));
 function abre(id, preco) {
   const i = st.itens.find(x => x.id === id); if (!i) return;
   edit = id; $('i-nome').value = i.nome; $('i-qtd').value = i.qtd; $('i-cat').value = i.cat;
-  $('i-pb').hidden = !i.ok; $('i-preco').value = i.preco === null ? '' : i.preco.toFixed(2).replace('.', ',');
+  $('i-pb').hidden = !i.ok && !i.plano; $('i-pl').textContent = i.plano && !i.ok ? 'Deve custar (R$)' : 'Quanto custou (R$)';
+  $('i-cb').hidden = !!i.plano; $('i-ob').hidden = !i.plano; $('i-obs').value = i.obs || '';
+  $('i-mover').hidden = i.ok; $('i-mover').textContent = i.plano ? 'Passar para as compras do mês' : 'Deixar para depois, em Planejados';
+  $('i-preco').value = i.preco === null ? '' : i.preco.toFixed(2).replace('.', ',');
   $('d-item').showModal(); (preco ? $('i-preco') : $('i-nome')).focus();
 }
 function lePreco(t) {
@@ -189,15 +206,22 @@ $('fi').onsubmit = e => {
   e.preventDefault();
   const p = lePreco($('i-preco').value);
   if (Number.isNaN(p)) return diz('Não entendi o preço. Escreva como 12,90');
-  faz({ op: 'editar', id: edit, nome: $('i-nome').value, qtd: $('i-qtd').value, cat: $('i-cat').value, preco: p });
+  faz({ op: 'editar', id: edit, nome: $('i-nome').value, qtd: $('i-qtd').value, cat: $('i-cat').value, preco: p, obs: $('i-obs').value });
   $('d-item').close();
+};
+$('i-mover').onclick = () => {
+  const i = st.itens.find(x => x.id === edit); $('d-item').close(); if (!i) return;
+  const { id, plano, cat, preco, obs, nome, qtd } = i;
+  faz({ op: 'mover', id, plano: !plano, cat });
+  diz(plano ? `${nome} foi para as compras do mês` : `${nome} foi para os planejados`, 'Desfazer', () => faz({ op: 'mover', id, plano, cat }, { op: 'editar', id, nome, qtd, cat, preco, obs }));
 };
 $('i-apagar').onclick = () => {
   const i = st.itens.find(x => x.id === edit); $('d-item').close(); if (!i) return;
   faz({ op: 'apagar', id: i.id });
   diz(`${i.nome} saiu da lista`, 'Desfazer', () => {
-    const id = novoId(), l = [{ op: 'add', id, nome: i.nome, qtd: i.qtd, cat: i.cat }];
-    if (i.ok) l.push({ op: 'comprar', id }, { op: 'editar', id, nome: i.nome, qtd: i.qtd, cat: i.cat, preco: i.preco });
+    const id = novoId(), l = [{ op: 'add', id, nome: i.nome, qtd: i.qtd, cat: i.cat, plano: i.plano, obs: i.obs }];
+    if (i.ok) l.push({ op: 'comprar', id });
+    if (i.preco !== null) l.push({ op: 'editar', id, nome: i.nome, qtd: i.qtd, cat: i.cat, preco: i.preco });
     faz(...l);
   });
 };
@@ -211,7 +235,7 @@ function janela(t, corpo, ...bts) {
 }
 const par = t => el('p', { textContent: t });
 function fecha() {
-  const ok = st.itens.filter(i => i.ok), f = st.itens.length - ok.length, g = soma(ok);
+  const mes = st.itens.filter(i => !i.plano), ok = mes.filter(i => i.ok), f = mes.length - ok.length, g = soma(ok);
   if (!ok.length) return janela('Fechar o mês', [par('Marque pelo menos um item como comprado antes de fechar.')], ['Entendi', null, 1]);
   janela('Fechar o mês?', [par(`${ok.length} ${ok.length === 1 ? 'item comprado vai' : 'itens comprados vão'} para o histórico${g ? `, com total de ${rs(g)}` : ''}. ${f ? `O que falta (${f}) continua na lista nova.` : 'A lista nova começa vazia.'}`)],
     ['Voltar', null, 1], ['Fechar o mês', () => faz({ op: 'fechar', id: novoId() })]);

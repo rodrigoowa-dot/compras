@@ -5,6 +5,7 @@ adiciona ou compra um item.
 
 - `public/` — o app (tela, ícones, service worker)
 - `public/regras.js` — regras da lista, usadas pelo app e pelo servidor
+- Cada item tem `plano`: verdadeiro para os Planejados, que não têm mês
 - `src/worker.js` — servidor: guarda cada lista e avisa os celulares
 - `src/push.js` — envio das notificações (Web Push)
 

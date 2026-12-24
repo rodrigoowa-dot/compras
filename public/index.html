@@ -102,6 +102,7 @@ details li{display:flex;justify-content:space-between;gap:12px;padding:5px 0;fon
 .abas button{border:0;background:none;color:#fff;min-height:44px;padding:0 20px;border-radius:9px;font-weight:700}
 .abas [aria-pressed=true]{background:#ffd400;color:#1c1a17}
 .guia details{width:100%;border:0}.guia summary{text-align:center;padding:8px 0;font-size:15px}
+#abas{margin-top:14px}#abas button{flex:1;padding:0 8px}#mes{overflow-wrap:anywhere}
 #instala h1{font-size:clamp(30px,8.6vw,44px);margin:0 0 14px;text-align:center}
 #instala .acoes{margin-top:8px}
 @media(min-width:620px){dialog{margin:auto;border-radius:18px}}
@@ -133,12 +134,13 @@ details li{display:flex;justify-content:space-between;gap:12px;padding:5px 0;fon
 <div id="app" hidden>
 <header><div class="w">
   <div class="topo"><b id="rede"></b><div><button id="convidar">Enviar link</button><button id="menu">Mais</button></div></div>
+  <div class="abas" id="abas"><button id="a-mes">Compras do mês</button><button id="a-planos">Planejados</button></div>
   <h1 id="mes"></h1>
-  <div class="placar"><div><p id="conta"></p><div class="barra"><i id="prog"></i></div></div><div class="etq" id="etq" hidden>Já gastamos<b id="total"></b></div></div>
+  <div class="placar"><div><p id="conta"></p><div class="barra" id="barra"><i id="prog"></i></div></div><div class="etq" id="etq" hidden><span id="etq-t"></span><b id="total"></b></div></div>
 </div></header>
 <section id="novo"><div class="w">
   <form id="f"><input id="n" placeholder="O que está faltando?" aria-label="Novo item" autocomplete="off" enterkeyhint="done" maxlength="2000"><button class="b">Adicionar</button></form>
-  <small>Pode colocar vários de uma vez: arroz 5kg, feijão 2, detergente</small>
+  <small id="dica"></small>
 </div></section>
 <main class="w">
   <div class="faixa" id="ligar" hidden><p id="ligar-t"></p><button class="b" id="ligar-b">Ligar avisos</button></div>
@@ -148,8 +150,10 @@ details li{display:flex;justify-content:space-between;gap:12px;padding:5px 0;fon
 
 <dialog id="d-item"><form id="fi"><h2>Editar item</h2>
   <label for="i-nome">Item</label><input id="i-nome" maxlength="80" required>
-  <div class="par"><div><label for="i-qtd">Quantidade</label><input id="i-qtd" maxlength="20" placeholder="2 kg"></div><div id="i-pb"><label for="i-preco">Quanto custou (R$)</label><input id="i-preco" inputmode="decimal" placeholder="0,00"></div></div>
-  <label for="i-cat">Setor</label><select id="i-cat"></select>
+  <div class="par"><div><label for="i-qtd">Quantidade</label><input id="i-qtd" maxlength="20" placeholder="2 kg"></div><div id="i-pb"><label for="i-preco" id="i-pl"></label><input id="i-preco" inputmode="decimal" placeholder="0,00"></div></div>
+  <div id="i-cb"><label for="i-cat">Setor</label><select id="i-cat"></select></div>
+  <div id="i-ob"><label for="i-obs">Observação</label><input id="i-obs" maxlength="200" placeholder="Marca, modelo, loja"></div>
+  <button type="button" class="op" id="i-mover"></button>
   <div class="acoes"><button type="button" class="b t" id="i-apagar">Apagar</button><button type="button" class="b s" data-x>Cancelar</button><button class="b">Salvar</button></div>
 </form></dialog>
 <dialog id="d-conta"><form id="fc"><h2 id="c-t"></h2>
