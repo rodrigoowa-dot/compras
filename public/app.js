@@ -1,6 +1,6 @@
 import { aplica, CATS, novoEstado } from '/regras.js';
 
-const VERSAO = 10; // igual a versao.json e ao número em sw.js
+const VERSAO = 11; // igual a versao.json e ao número em sw.js
 const $ = i => document.getElementById(i);
 const le = (k, p) => { try { return JSON.parse(localStorage.getItem(k)) ?? p; } catch { return p; } };
 const poe = (k, v) => { try { localStorage.setItem(k, JSON.stringify(v)); } catch { } };
@@ -105,7 +105,7 @@ function noticia({ quem, evs }) {
     diz(tipo === 'fechar' ? `${quem} ${fez}` : `${quem} ${fez} ${l.length > 2 ? l.length + ' itens' : l.map(e => e.nome).join(' e ')}`);
   }
 }
-const rede = () => { $('rede').textContent = ligado && !fila.length ? 'Cestou' : fila.length ? 'Guardado, esperando sinal' : 'Conectando'; };
+const rede = () => { $('rede').textContent = ligado && !fila.length ? 'Nosso Carrinho' : fila.length ? 'Guardado, esperando sinal' : 'Conectando'; };
 
 /* ---------- tela ---------- */
 let tAviso;
@@ -251,7 +251,7 @@ function historico() {
 }
 $('convidar').onclick = async () => {
   const url = `${location.origin}/l/${cod}${acesso?.trancada && acesso.convite ? '?c=' + acesso.convite : ''}`;
-  if (navigator.share) { try { await navigator.share({ title: 'Cestou', text: 'Nossa lista de compras no Cestou:', url }); return; } catch (e) { if (e.name === 'AbortError') return; } }
+  if (navigator.share) { try { await navigator.share({ title: 'Nosso Carrinho', text: 'Nossa lista de compras no Nosso Carrinho:', url }); return; } catch (e) { if (e.name === 'AbortError') return; } }
   try { await navigator.clipboard.writeText(url); diz('Link copiado. É só colar no WhatsApp.'); }
   catch { janela('Link da lista', [el('input', { value: url, readOnly: true, onfocus() { this.select(); } })], ['Voltar', null, 1]); }
 };
@@ -305,7 +305,7 @@ async function avisos() {
   if (inscrito) return janela('Avisos ligados', [par('Este aparelho recebe um aviso quando outra pessoa adiciona ou compra. O que você mesmo faz não avisa aqui.')],
     ['Desligar', async () => { try { await pede('avisos', { sub: null }); inscrito = false; poe('avisos:' + cod, false); faixa(); diz('Avisos desligados'); } catch { diz('Sem conexão. Tente de novo.'); } }, 1], ['Testar', testa]);
   const p = await Notification.requestPermission();
-  if (p !== 'granted') { faixa(); return janela('Avisos bloqueados', [par('O celular não deixou o app avisar. Vá nos Ajustes do aparelho, em Notificações, procure Cestou e permita.')], ['Entendi', null, 1]); }
+  if (p !== 'granted') { faixa(); return janela('Avisos bloqueados', [par('O celular não deixou o app avisar. Vá nos Ajustes do aparelho, em Notificações, procure Carrinho e permita.')], ['Entendi', null, 1]); }
   try { await inscreve(); testa(); } catch (e) { console.error(e); diz('Não consegui ligar os avisos. Tente de novo.'); }
 }
 async function testa() {
@@ -446,11 +446,11 @@ async function atualiza() {
 /* ---------- vídeo: pôr na tela inicial e ligar avisos ---------- */
 let instalar = null;
 addEventListener('beforeinstallprompt', e => { e.preventDefault(); instalar = e; $('ja').hidden = false; });
-addEventListener('appinstalled', () => { instalar = null; $('ja').hidden = true; diz('Instalado. Agora abra pelo ícone Cestou.'); });
+addEventListener('appinstalled', () => { instalar = null; $('ja').hidden = true; diz('Instalado. Agora abra pelo ícone Carrinho.'); });
 $('ja').onclick = async () => { const i = instalar; if (!i) return; instalar = null; $('ja').hidden = true; await i.prompt(); };
 const PASSOS = {
-  iphone: ['Abra o link no Safari.', 'Toque em Compartilhar, o quadrado com a seta para cima. Se não aparecer, toque antes nos três pontinhos (•••).', 'Escolha “Adicionar à Tela de Início” e confirme em Adicionar.', 'Abra pelo ícone Cestou e coloque seu nome.', 'Toque em “Ligar avisos” e em Permitir.'],
-  android: ['Abra o link no Chrome.', 'Toque nos três pontinhos, no canto de cima.', 'Escolha “Adicionar à tela inicial” ou “Instalar app” e confirme.', 'Abra pelo ícone Cestou e coloque seu nome.', 'Toque em “Ligar avisos” e em Permitir.'],
+  iphone: ['Abra o link no Safari.', 'Toque em Compartilhar, o quadrado com a seta para cima. Se não aparecer, toque antes nos três pontinhos (•••).', 'Escolha “Adicionar à Tela de Início” e confirme em Adicionar.', 'Abra pelo ícone Carrinho e coloque seu nome.', 'Toque em “Ligar avisos” e em Permitir.'],
+  android: ['Abra o link no Chrome.', 'Toque nos três pontinhos, no canto de cima.', 'Escolha “Adicionar à tela inicial” ou “Instalar app” e confirme.', 'Abra pelo ícone Carrinho e coloque seu nome.', 'Toque em “Ligar avisos” e em Permitir.'],
 };
 const videos = {};
 // O vídeo vem inteiro de uma vez: o Safari não toca vídeo servido em partes por este servidor.

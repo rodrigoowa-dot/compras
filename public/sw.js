@@ -1,4 +1,4 @@
-const C = 'compras-10', BASE = ['/', '/app.js', '/regras.js', '/icone-192.png'];
+const C = 'compras-11', BASE = ['/', '/app.js', '/regras.js', '/icone-192.png'];
 self.addEventListener('install', e => { self.skipWaiting(); e.waitUntil(caches.open(C).then(c => c.addAll(BASE))); });
 self.addEventListener('activate', e => e.waitUntil((async () => {
   for (const k of await caches.keys()) if (k !== C) await caches.delete(k);
@@ -21,7 +21,7 @@ self.addEventListener('fetch', e => {
 });
 self.addEventListener('push', e => {
   let d = {}; try { d = e.data.json(); } catch { }
-  e.waitUntil(self.registration.showNotification(d.t || 'Cestou', { body: d.b || 'A lista mudou.', tag: d.tag, icon: '/icone-192.png', lang: 'pt-BR', data: { u: d.u || '/' } }));
+  e.waitUntil(self.registration.showNotification(d.t || 'Nosso Carrinho', { body: d.b || 'A lista mudou.', tag: d.tag, icon: '/icone-192.png', lang: 'pt-BR', data: { u: d.u || '/' } }));
 });
 self.addEventListener('notificationclick', e => {
   e.notification.close();
