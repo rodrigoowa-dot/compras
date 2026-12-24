@@ -1,5 +1,6 @@
 import { aplica, CATS, novoEstado } from '/regras.js';
 
+const VERSAO = 10; // igual a versao.json e ao número em sw.js
 const $ = i => document.getElementById(i);
 const le = (k, p) => { try { return JSON.parse(localStorage.getItem(k)) ?? p; } catch { return p; } };
 const poe = (k, v) => { try { localStorage.setItem(k, JSON.stringify(v)); } catch { } };
@@ -263,6 +264,7 @@ $('menu').onclick = () => {
     o('Fechar o mês', 'Guarda os comprados e começa a lista nova.', fecha),
     conta ? o('Minha conta', conta.email, minhaConta) : o('Entrar ou criar conta', 'Para usar a mesma lista em outro aparelho.', () => abreConta('entrar')),
     o('Pessoas da lista', acesso?.trancada ? 'Trancada: só contas convidadas.' : 'Aberta para quem tem o link.', pessoas),
+    o('Atualizar o app', `Versão ${VERSAO}. Toque para buscar a mais nova.`, atualizaApp),
     o('Mudar meu nome', `Agora: ${quem}`, () => {
       const i = el('input', { value: quem, maxLength: 30 }); i.setAttribute('aria-label', 'Seu nome');
       janela('Seu nome', [i], ['Voltar', null, 1], ['Salvar', async () => {
@@ -310,6 +312,21 @@ async function testa() {
   try { diz((await pede('teste', {})).ok ? 'Avisos ligados. Mandei um de teste.' : 'O aviso de teste não saiu. Tente de novo.'); } catch { diz('Sem conexão. Tente de novo.'); }
 }
 $('ligar-b').onclick = avisos;
+
+/* ---------- atualizar o app ---------- */
+const verNova = async () => (await (await fetch('/versao.json?t=' + Date.now(), { cache: 'no-store' })).json()).v;
+const olhaVersao = () => verNova().then(v => { $('nova').hidden = !(v > VERSAO); }).catch(() => { });
+async function atualizaApp() {
+  let v; try { v = await verNova(); } catch { return diz('Sem conexão. Tente de novo.'); }
+  diz('Atualizando');
+  try {
+    for (const k of await caches.keys()) await caches.delete(k);
+    await Promise.race([navigator.serviceWorker?.getRegistration().then(r => r?.update()), new Promise(f => setTimeout(f, 4000))]);
+  } catch { }
+  try { sessionStorage.setItem('atualizou', v > VERSAO ? 'App atualizado' : 'O app já está na versão mais nova'); } catch { }
+  location.reload();
+}
+$('nova-b').onclick = atualizaApp;
 
 /* ---------- contas ---------- */
 const ERROS = { existe: 'Este e-mail já tem conta. Toque em “Já tenho conta”.', curta: 'A senha precisa de pelo menos 8 letras ou números.', dados: 'Confira o nome e o e-mail.', senha: 'E-mail ou senha não conferem.', codigo: 'E-mail ou código não conferem.', muitas: 'Muitas tentativas. Espere 10 minutos.' };
@@ -464,10 +481,11 @@ const verGuia = () => { janela('Instalar e ligar os avisos', [guia()], ['Fechar'
 let ouvindo = false;
 async function comeca() {
   comecou = true; barrado = false; $('inicio').hidden = true; $('app').hidden = false; poe('ultima', cod);
-  refaz(); faixa();
+  refaz(); faixa(); olhaVersao();
+  try { const t = sessionStorage.getItem('atualizou'); if (t) { sessionStorage.removeItem('atualizou'); diz(t); } } catch { }
   if (!ouvindo) {
     ouvindo = true;
-    document.addEventListener('visibilitychange', () => { if (!document.hidden && !barrado) atualiza().then(() => { conecta(); envia(); }); });
+    document.addEventListener('visibilitychange', () => { if (!document.hidden && !barrado) olhaVersao(), atualiza().then(() => { conecta(); envia(); }); });
     addEventListener('online', () => { conecta(); envia(); });
   }
   const ok = await atualiza(); if (barrado) return;

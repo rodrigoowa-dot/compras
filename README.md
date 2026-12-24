@@ -15,3 +15,6 @@ tranque a lista: aí só entram contas convidadas (`src/conta.js`).
 
 Cloudflare: Import a repository, nome `compras`, Build command vazio,
 Deploy command `npx wrangler deploy`.
+
+Ao publicar uma mudança, suba o número em `public/versao.json`, `VERSAO` (`public/app.js`) e `C` (`public/sw.js`):
+quem está com o app aberto vê o botão Atualizar.
